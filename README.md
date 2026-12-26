@@ -5,26 +5,26 @@ A lightweight browser calculator built with vanilla JavaScript, HTML, and CSS. I
 ## Features
 
 - Addition, subtraction, multiplication, and division
-- Decimal numbers
-- Positive/negative sign toggle for standalone values and expression operands
-- Unary negative operands such as `5 * -2`
-- Percentage conversion for the current number
+- Decimal values, including leading and trailing decimal points
+- Unary negative operands and sign toggling
+- Percentage conversion for the final operand
 - Clear-all control
 - Keyboard support
 - Light, dark, and randomized color themes
 - Safe arithmetic parsing without JavaScript `eval()`
-- Division-by-zero and invalid-expression handling
+- Division-by-zero, malformed-expression, and overflow handling
 
 ## Tech Stack
 
 - HTML
 - CSS
-- Vanilla JavaScript
+- Vanilla JavaScript ES modules
+- Node.js built-in test runner
 - LocalStorage for theme preference
 
 ## Getting Started
 
-No dependencies or build tools are required.
+No third-party dependencies are required.
 
 Run a local static server from the repository root:
 
@@ -33,6 +33,16 @@ python -m http.server 8000
 ```
 
 Open `http://localhost:8000`.
+
+## Tests
+
+Run the expression parser unit tests with Node.js 22 or later:
+
+```bash
+node --test
+```
+
+The tests cover operator precedence, associativity, unary signs, decimals, whitespace, division by zero, malformed input, and numeric overflow.
 
 ## Keyboard Shortcuts
 
@@ -52,11 +62,17 @@ calculator/
 ├── assets/
 │   ├── day.png
 │   └── night.png
+├── calculator-core.mjs
 ├── index.html
 ├── main.js
-└── style.css
+├── package.json
+├── style.css
+└── tests/
+    └── calculator-core.test.mjs
 ```
 
 ## Continuous Integration
 
-GitHub Actions runs `node --check main.js` on pull requests and pushes to `main`. This checks JavaScript syntax; arithmetic behavior should also be checked in a browser.
+GitHub Actions checks JavaScript syntax and runs the arithmetic parser tests on pull requests and pushes to `main`.
+
+The tests target the pure calculation engine. Browser interaction, theme persistence, and visual behavior still need manual browser verification.
