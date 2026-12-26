@@ -6,7 +6,8 @@ A lightweight browser calculator built with vanilla JavaScript, HTML, and CSS. I
 
 - Addition, subtraction, multiplication, and division
 - Decimal numbers
-- Positive/negative sign toggle
+- Positive/negative sign toggle for standalone values and expression operands
+- Unary negative operands such as `5 * -2`
 - Percentage conversion for the current number
 - Clear-all control
 - Keyboard support
@@ -55,3 +56,7 @@ calculator/
 ├── main.js
 └── style.css
 ```
+
+## Continuous Integration
+
+GitHub Actions runs `node --check main.js` on pull requests and pushes to `main`. This checks JavaScript syntax; arithmetic behavior should also be checked in a browser.
