@@ -42,7 +42,7 @@ function toggleSign() {
   let expression = display.textContent;
   if (expression === 'Error') expression = '';
 
-  const match = expression.match(/(\d*\.?\d+)$/);
+  const match = expression.match(/(\d+\.?\d*|\.\d+)$/);
   if (!match) {
     if (!expression) display.textContent = '-';
     else if (/[+*/-]$/.test(expression)) display.textContent += '-';
@@ -63,7 +63,7 @@ function toggleSign() {
 
 function applyPercent() {
   const expression = display.textContent;
-  const match = expression.match(/(-?\d*\.?\d+)$/);
+  const match = expression.match(/(-?(?:\d+\.?\d*|\.\d+))$/);
   if (!match) return;
   const start = match.index;
   const value = Number(match[0]);
