@@ -1,116 +1,157 @@
-const display = document.getElementById("show");
+const display = document.getElementById('show');
+const themeToggle = document.getElementById('theme_tog');
+const themeButton = document.getElementById('change');
 
-let decimal_cnt = 0;
-function handleNumberClick() {
-  display.innerText += this.textContent;
+function appendNumber(value) {
+  const current = display.textContent;
+  if (current === 'Error') display.textContent = '';
+  if (display.textContent === '0') display.textContent = value;
+  else display.textContent += value;
 }
 
-function handleOperatorClick() {
-  const value = this.textContent;
-
-  if (value === "AC") {
-    clearAll();
-  } else if (value === "Neg") {
-    let txt = display.innerText;
-    toggleSign(txt);
-  } else if (value === "CH") {
-    change_color();
-  } else if (["/", "*", "-", "+"].includes(value)) {
-    decimal_cnt = 0;
-  } else if (value === ".") {
-    addDecimal();
-  } else if (value === "=") {
-    calculateResult();
-  }
+function appendDecimal() {
+  const expression = display.textContent;
+  const currentNumber = expression.split(/[+*/-]/).pop();
+  if (currentNumber.includes('.')) return;
+  display.textContent += currentNumber ? '.' : '0.';
 }
 
-document.querySelectorAll(".func-btn").forEach((button) => {
-  button.addEventListener("click", handleOperatorClick);
-});
-
-document
-  .querySelectorAll(
-    ".func-btn:not(#delete):not(#negative):not(#change):not(#equal):not(#darsad):not(#point)"
-  )
-  .forEach((button) => {
-    button.addEventListener("click", handleNumberClick);
-  });
-// cahnge night mode function
-
-var toggle = document.getElementById("theme_tog");
-var stored =
-  localStorage.getItem("theme") ||
-  (window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light");
-if (stored) document.documentElement.setAttribute("data-theme", stored);
-toggle.onclick = function () {
-  var currentTheme = document.documentElement.getAttribute("data-theme");
-  var targetTheme = "light";
-
-  if (currentTheme === "light") {
-    targetTheme = "dark";
-  }
-
-  document.documentElement.setAttribute("data-theme", targetTheme);
-  localStorage.setItem("theme", targetTheme);
-};
-
-// end of night mode function
-
-// it needs some configs so need a seprate part
-var ch = document.getElementById("change");
-function change_color() {
-  const ran = Math.floor(Math.random() * 6 + 1);
-
-  ch.onclick = function () {
-    var currentTheme = document.documentElement.getAttribute("data-theme");
-    var targetTheme = `color${ran}`;
-    document.documentElement.setAttribute("data-theme", targetTheme);
-    localStorage.setItem("theme", targetTheme);
-  };
-}
-
-//  end of this configurations
-function calculateResult() {
-  const res = display.innerText;
-  let answer = eval(res);
-
-  //  now i show the num in the display part
-  display.innerText = answer;
-}
-
-function addDecimal() {
-  decimal_cnt++;
-
-  console.log(display.innerText);
-
-  if (decimal_cnt == 1) {
-    console.log();
-    let new_eq = display.innerText + ".";
-    console.log(new_eq);
-    display.innerText = new_eq;
+function appendOperator(operator) {
+  const expression = display.textContent;
+  if (!expression && operator !== '-') return;
+  if (/[+*/-]$/.test(expression)) {
+    display.textContent = expression.slice(0, -1) + operator;
   } else {
-    alert("you cant use 2 decimals");
+    display.textContent += operator;
+  }
+}
+
+function toggleSign() {
+  const expression = display.textContent;
+  const match = expression.match(/(-?\d*\.?\d+)$/);
+  if (!match) {
+    if (!expression) display.textContent = '-';
+    return;
+  }
+
+  const start = match.index;
+  const value = match[0];
+  const toggled = value.startsWith('-') ? value.slice(1) : `-${value}`;
+  display.textContent = expression.slice(0, start) + toggled;
+}
+
+function applyPercent() {
+  const expression = display.textContent;
+  const match = expression.match(/(-?\d*\.?\d+)$/);
+  if (!match) return;
+  const start = match.index;
+  const value = Number(match[0]);
+  display.textContent = expression.slice(0, start) + String(value / 100);
+}
+
+function calculate(expression) {
+  const tokens = expression.match(/\d*\.?\d+|[+*/-]/g);
+  if (!tokens || tokens.join('') !== expression || /[+*/-]$/.test(expression)) {
+    throw new Error('Invalid expression');
+  }
+
+  let position = 0;
+
+  function parseFactor() {
+    let sign = 1;
+    while (tokens[position] === '+' || tokens[position] === '-') {
+      if (tokens[position] === '-') sign *= -1;
+      position += 1;
+    }
+
+    const token = tokens[position++];
+    if (token === undefined || !/^\d*\.?\d+$/.test(token)) {
+      throw new Error('Expected a number');
+    }
+    return sign * Number(token);
+  }
+
+  function parseTerm() {
+    let value = parseFactor();
+    while (tokens[position] === '*' || tokens[position] === '/') {
+      const operator = tokens[position++];
+      const right = parseFactor();
+      if (operator === '/' && right === 0) throw new Error('Division by zero');
+      value = operator === '*' ? value * right : value / right;
+    }
+    return value;
+  }
+
+  function parseExpression() {
+    let value = parseTerm();
+    while (tokens[position] === '+' || tokens[position] === '-') {
+      const operator = tokens[position++];
+      const right = parseTerm();
+      value = operator === '+' ? value + right : value - right;
+    }
+    return value;
+  }
+
+  const result = parseExpression();
+  if (position !== tokens.length || !Number.isFinite(result)) {
+    throw new Error('Invalid calculation');
+  }
+  return Number(result.toPrecision(12)).toString();
+}
+
+function calculateResult() {
+  try {
+    display.textContent = calculate(display.textContent.replace(/\s/g, ''));
+  } catch (error) {
+    display.textContent = 'Error';
   }
 }
 
 function clearAll() {
-  if (display.innerText === "") {
-    alert("dudeee enter some numberssss");
-  } else {
-    display.innerText = "";
-
-    decimal_cnt = 0;
-  }
+  display.textContent = '';
 }
 
-function toggleSign(number) {
-  if (parseInt(number) > 0) {
-    let new_num = "-" + number;
-    display.innerText = new_num;
-  } else {
-    new_num = parseInt(number) * parseInt(-1);
-    display.innerText = new_num;
-  }
+function changeColor() {
+  const color = Math.floor(Math.random() * 6) + 1;
+  document.documentElement.setAttribute('data-theme', `color${color}`);
+  localStorage.setItem('theme', `color${color}`);
 }
+
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('theme', theme);
+}
+
+const storedTheme = localStorage.getItem('theme') ||
+  (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+document.documentElement.setAttribute('data-theme', storedTheme);
+
+themeToggle.addEventListener('click', () => {
+  const current = document.documentElement.getAttribute('data-theme');
+  setTheme(current === 'light' ? 'dark' : 'light');
+});
+
+themeButton.addEventListener('click', changeColor);
+
+document.querySelectorAll('.func-btn').forEach((button) => {
+  button.addEventListener('click', () => {
+    const value = button.textContent.trim();
+
+    if (/^\d$/.test(value)) appendNumber(value);
+    else if (value === '.') appendDecimal();
+    else if (['+', '-', '*', '/'].includes(value)) appendOperator(value);
+    else if (value === 'AC') clearAll();
+    else if (value === 'Neg') toggleSign();
+    else if (value === '%') applyPercent();
+    else if (value === '=') calculateResult();
+  });
+});
+
+document.addEventListener('keydown', (event) => {
+  if (/^\d$/.test(event.key)) appendNumber(event.key);
+  else if (event.key === '.') appendDecimal();
+  else if (['+', '-', '*', '/'].includes(event.key)) appendOperator(event.key);
+  else if (event.key === 'Enter' || event.key === '=') calculateResult();
+  else if (event.key === 'Escape') clearAll();
+  else if (event.key === 'Backspace') display.textContent = display.textContent.slice(0, -1);
+});
