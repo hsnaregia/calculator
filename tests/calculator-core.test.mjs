@@ -52,5 +52,9 @@ test("rejects incomplete or malformed expressions", () => {
 
 test("rejects non-string input and non-finite results", () => {
   assert.throws(() => calculateExpression(null), TypeError);
-  assert.throws(() => calculateExpression("999999999999999999999999999999*999999999999999999999999999999"), /Invalid calculation/);
+  assert.throws(() => calculateExpression("9".repeat(309)), /Invalid number/);
+  assert.throws(
+    () => calculateExpression(`${"9".repeat(200)}*${"9".repeat(200)}`),
+    /Invalid calculation/
+  );
 });
