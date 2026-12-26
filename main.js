@@ -1,3 +1,5 @@
+import { calculateExpression } from "./calculator-core.mjs";
+
 const display = document.getElementById('show');
 const themeToggle = document.getElementById('theme_tog');
 const themeButton = document.getElementById('change');
@@ -40,7 +42,7 @@ function toggleSign() {
   let expression = display.textContent;
   if (expression === 'Error') expression = '';
 
-  const match = expression.match(/(\d*\.?\d+)$/);
+  const match = expression.match(/(\d+\.?\d*|\.\d+)$/);
   if (!match) {
     if (!expression) display.textContent = '-';
     else if (/[+*/-]$/.test(expression)) display.textContent += '-';
@@ -61,66 +63,16 @@ function toggleSign() {
 
 function applyPercent() {
   const expression = display.textContent;
-  const match = expression.match(/(-?\d*\.?\d+)$/);
+  const match = expression.match(/(-?(?:\d+\.?\d*|\.\d+))$/);
   if (!match) return;
   const start = match.index;
   const value = Number(match[0]);
   display.textContent = expression.slice(0, start) + String(value / 100);
 }
 
-function calculate(expression) {
-  const tokens = expression.match(/\d*\.?\d+|[+*/-]/g);
-  if (!tokens || tokens.join('') !== expression || /[+*/-]$/.test(expression)) {
-    throw new Error('Invalid expression');
-  }
-
-  let position = 0;
-
-  function parseFactor() {
-    let sign = 1;
-    while (tokens[position] === '+' || tokens[position] === '-') {
-      if (tokens[position] === '-') sign *= -1;
-      position += 1;
-    }
-
-    const token = tokens[position++];
-    if (token === undefined || !/^\d*\.?\d+$/.test(token)) {
-      throw new Error('Expected a number');
-    }
-    return sign * Number(token);
-  }
-
-  function parseTerm() {
-    let value = parseFactor();
-    while (tokens[position] === '*' || tokens[position] === '/') {
-      const operator = tokens[position++];
-      const right = parseFactor();
-      if (operator === '/' && right === 0) throw new Error('Division by zero');
-      value = operator === '*' ? value * right : value / right;
-    }
-    return value;
-  }
-
-  function parseExpression() {
-    let value = parseTerm();
-    while (tokens[position] === '+' || tokens[position] === '-') {
-      const operator = tokens[position++];
-      const right = parseTerm();
-      value = operator === '+' ? value + right : value - right;
-    }
-    return value;
-  }
-
-  const result = parseExpression();
-  if (position !== tokens.length || !Number.isFinite(result)) {
-    throw new Error('Invalid calculation');
-  }
-  return Number(result.toPrecision(12)).toString();
-}
-
 function calculateResult() {
   try {
-    display.textContent = calculate(display.textContent.replace(/\s/g, ''));
+    display.textContent = calculateExpression(display.textContent);
   } catch (error) {
     display.textContent = 'Error';
   }
