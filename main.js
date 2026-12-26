@@ -18,26 +18,45 @@ function appendDecimal() {
 
 function appendOperator(operator) {
   const expression = display.textContent;
-  if (!expression && operator !== '-') return;
-  if (/[+*/-]$/.test(expression)) {
-    display.textContent = expression.slice(0, -1) + operator;
-  } else {
-    display.textContent += operator;
+  if (!expression) {
+    if (operator === '-') display.textContent = '-';
+    return;
   }
+
+  if (/[+*/-]$/.test(expression)) {
+    const previous = expression.at(-2);
+    if (operator === '-' && !/[+*/-]/.test(previous || '')) {
+      display.textContent += '-';
+      return;
+    }
+    display.textContent = expression.slice(0, -1) + operator;
+    return;
+  }
+
+  display.textContent += operator;
 }
 
 function toggleSign() {
-  const expression = display.textContent;
-  const match = expression.match(/(-?\d*\.?\d+)$/);
+  let expression = display.textContent;
+  if (expression === 'Error') expression = '';
+
+  const match = expression.match(/(\d*\.?\d+)$/);
   if (!match) {
     if (!expression) display.textContent = '-';
+    else if (/[+*/-]$/.test(expression)) display.textContent += '-';
     return;
   }
 
   const start = match.index;
-  const value = match[0];
-  const toggled = value.startsWith('-') ? value.slice(1) : `-${value}`;
-  display.textContent = expression.slice(0, start) + toggled;
+  const previous = expression[start - 1];
+  const beforePrevious = expression[start - 2];
+  const hasUnaryMinus =
+    previous === '-' &&
+    (start === 1 || /[+*/-]/.test(beforePrevious || ''));
+
+  display.textContent = hasUnaryMinus
+    ? expression.slice(0, start - 1) + match[0]
+    : expression.slice(0, start) + '-' + match[0];
 }
 
 function applyPercent() {
